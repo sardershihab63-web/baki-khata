@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f7a4a">
+<title>বাকির খাতা</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Noto Sans Bengali',sans-serif}
+body{background:#f2f6f4;color:#1b2b24;padding-bottom:90px}
+header{background:linear-gradient(135deg,#0f7a4a,#16a463);color:#fff;padding:24px 18px 40px}
+header h1{font-size:22px}
+.total{font-size:34px;font-weight:700;margin-top:8px}
+.card{background:#fff;border-radius:16px;margin:-24px 14px 14px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.card input{width:100%;border:none;font-size:16px;outline:none;padding:8px}
+.list{padding:0 14px}
+.item{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.row{display:flex;justify-content:space-between;align-items:center}
+.name{font-weight:700;font-size:17px}
+.phone{color:#6b7c74;font-size:13px}
+.amt{color:#d93025;font-weight:700;font-size:18px}
+.paid{color:#0f7a4a}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{border:none;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;cursor:pointer}
+.b1{background:#e3f5ec;color:#0f7a4a;flex:1}
+.b2{background:#eef1ff;color:#3550d8;flex:1}
+.fab{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f7a4a;color:#fff;padding:16px 28px;border-radius:30px;font-size:17px;box-shadow:0 6px 18px rgba(15,122,74,.4)}
+.sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:flex-end}
+.sheet.open{display:flex}
+.form{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px}
+.form input{width:100%;border:1px solid #d5dfda;border-radius:12px;padding:12px;font-size:16px;margin-bottom:10px}
+.form .save{background:#0f7a4a;color:#fff;width:100%;padding:14px;font-size:17px}
+.empty{text-align:center;color:#6b7c74;padding:30px}
+</style>
+</head>
+<body>
+<header><h1>বাকির খাতা</h1><div>মোট বাকি</div><div class="total" id="total">৳০</div></header>
+<div class="card"><input id="search" placeholder="নাম খুঁজুন" oninput="render()"></div>
+<div class="list" id="list"></div>
+<button class="fab" onclick="openSheet()">+ নতুন বাকি</button>
+<div class="sheet" id="sheet">
+<div class="form">
+<h3 style="margin-bottom:12px">নতুন বাকি যোগ করুন</h3>
+<input id="n" placeholder="নাম">
+<input id="p" placeholder="ফোন নম্বর" type="tel">
+<input id="a" placeholder="টাকার অঙ্ক" type="number">
+<button class="save" onclick="addItem()">সংরক্ষণ করুন</button>
+<button style="width:100%;margin-top:8px;background:#eee" onclick="closeSheet()">বাতিল</button>
+</div>
+</div>
+<script>
+let data=JSON.parse(localStorage.getItem('baki')||'[]');
+const bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+function save(){localStorage.setItem('baki',JSON.stringify(data));render()}
+function openSheet(){document.getElementById('sheet').classList.add('open')}
+function closeSheet(){document.getElementById('sheet').classList.remove('open')}
+function addItem(){
+ const n=document.getElementById('n').value.trim();
+ const p=document.getElementById('p').value.trim();
+ const a=Number(document.getElementById('a').value);
+ if(!n||!a){alert('নাম আর টাকার অঙ্ক দিন');return}
+ data.push({id:Date.now(),n,p,a});
+ ['n','p','a'].forEach(i=>document.getElementById(i).value='');
+ closeSheet();save();
+}
+function pay(id){
+ const x=data.find(d=>d.id===id);
+ const v=Number(prompt('কত টাকা পেলেন?'));
+ if(!v)return;
+ x.a=Math.max(0,x.a-v);save();
+}
+function remind(id){
+ const x=data.find(d=>d.id===id);
+ const msg=encodeURIComponent('আসসালামু আলাইকুম '+x.n+', আপনার কাছে আমার ৳'+bn(x.a)+' বাকি আছে। সুবিধামতো পরিশোধ করবেন। ধন্যবাদ।');
+ window.open('sms:'+x.p+'?body='+msg);
+}
+function render(){
+ const q=document.getElementById('search').value.trim();
+ const items=data.filter(d=>d.n.includes(q));
+ document.getElementById('total').textContent='৳'+bn(data.reduce((s,d)=>s+d.a,0));
+ document.getElementById('list').innerHTML=items.length?items.map(d=>`<div class="item"><div class="row"><div><div class="name">${d.n}</div><div class="phone">${bn(d.p)}</div></div><div class="amt ${d.a?'':'paid'}">${d.a?'৳'+bn(d.a):'পরিশোধিত'}</div></div><div class="btns"><button class="b1" onclick="pay(${d.id})">টাকা পেলাম</button><button class="b2" onclick="remind(${d.id})">রিমাইন্ডার</button></div></div>`).join(''):'<div class="empty">কোনো বাকি নেই। নিচের বোতাম চেপে যোগ করুন।</div>';
+}
+render();
+</script>
+</body>
+</html>
